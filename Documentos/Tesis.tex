@@ -71,7 +71,7 @@
     \vfill
     
     \begin{flushright}
-    Puebla, Pue., Febrero 2026
+    Puebla, Pue., Octubre 2026
     \end{flushright}
     
 \end{titlepage}
@@ -152,22 +152,35 @@ calidad del servicio se vea comprometida.
 \newpage
 \section{Objetivos}
 
-A continuación se detallan los objetivos que guían la presente investigación, los cuales establecen las directrices fundamentales para el desarrollo e implementación del sistema propuesto.
+A continuación se presentan los objetivos registrados en el protocolo de esta investigación, así como los criterios con los que se verifica su cumplimiento.
 
 \subsection{Objetivo General}
 
-Desarrollar un sistema predictivo basado en Machine Learning capaz de anticipar la congestión en enlaces de red a partir del análisis de datos operativos, evaluando su desempeño en escenarios de tráfico de distinta escala y naturaleza, con el fin de aportar evidencia sobre la viabilidad de este 
-enfoque para optimizar la gestión de recursos y la calidad del servicio.
+Desarrollar un sistema basado en Machine Learning que permita predecir la congestión en redes de computadoras a partir del análisis de datos de operación, con el fin de optimizar la gestión de recursos, mejorar el rendimiento y garantizar la calidad del servicio en distintos entornos.
 
 \subsection{Objetivos Específicos}
 \begin{itemize}
-\item Recopilar y organizar un conjunto de datos (dataset) operativos de una red de computadoras, abarcando parámetros clave de telemetría como ancho de banda, rendimiento, disponibilidad y métricas vinculadas a la transmisión de datos.
-\item Diseñar un procedimiento de preprocesamiento para limpiar, normalizar y estructurar los datos obtenidos, garantizando su idoneidad para el entrenamiento algorítmico.
-\item Implementar, entrenar y comparar distintos modelos de Machine Learning (tales como enfoques de series temporales, árboles de decisión o redes neuronales) orientados al análisis de patrones de tráfico.
-\item Construir un prototipo funcional que integre el modelo de mejor rendimiento para generar predicciones y alertas tempranas sobre posibles escenarios de congestión.
-\item Evaluar el desempeño y la precisión del sistema desarrollado mediante métricas de validación estándar propias de los modelos predictivos.
-\item Determinar y documentar la aplicabilidad del modelo propuesto en entornos reales para respaldar la toma de decisiones preventivas en la administración de redes.
+\item Recopilar y organizar datos de operación de una red de computadoras, incluyendo parámetros como frecuencia de operación, ancho de banda, rendimiento y disponibilidad.
+\item Diseñar un procedimiento para almacenar, depurar y procesar los datos obtenidos de una manera estructurada.
+\item Implementar técnicas de Machine Learning adecuadas para analizar los patrones de tráfico y comportamiento de la red.
+\item Desarrollar un prototipo que realice predicciones de posibles escenarios de congestión de red.
+\item Validar el desempeño del sistema mediante métricas de evaluación.
+\item Identificar posibles aplicaciones reales del sistema propuesto en distintos contextos de uso.
 \end{itemize}
+
+\subsection{Criterios de verificación}
+
+Los objetivos se verifican bajo las siguientes condiciones:
+
+\begin{itemize}
+\item \textbf{Datos:} 21 días de recolección real con muestreo cada minuto, complementados con 37 días sintéticos, y trazas del archivo MAWI como fuente externa.
+\item \textbf{Congestión:} se considera que existe cuando la utilización del enlace alcanza el umbral $U_{th}=0{,}80$; la predicción se realiza con un horizonte $h=5$ minutos.
+\item \textbf{Modelos:} Random Forest y LSTM, con ARIMA como línea base estadística.
+\item \textbf{Métricas:} RMSE y MAE para regresión, además de MAPE en la fase piloto; precisión, recall, F1-score y AUC-ROC para clasificación. El Tiempo de Anticipación Efectivo (TAE) se calcula únicamente en la fase piloto, con un umbral de prueba de $0{,}25$.
+\item \textbf{Prototipo:} implementación en código que opera fuera de línea sobre datos históricos. No genera ni envía alertas, lo cual se reconoce como una limitación del trabajo.
+\end{itemize}
+
+El grado de cumplimiento de cada objetivo se evalúa en el Capítulo~7.
 
 \section{Justificación}
 
@@ -184,8 +197,8 @@ En el ámbito práctico, un sistema que prediga con suficiente antelación que u
 aplicaciones no críticas o incluso aprovisionar recursos adicionales de forma automática antes de que el usuario perciba degradación alguna. Esta capacidad de anticipación resulta crucial en entornos donde la continuidad del servicio es prioritaria, tales como centros hospitalarios que dependen de la telemedicina, 
 entidades financieras con transacciones en tiempo real o plantas industriales con procesos automatizados. De esta manera, la presente investigación no solo busca generar conocimiento teórico, sino también ofrecer una herramienta con un impacto directo en la fiabilidad y eficiencia de las infraestructuras digitales.
 
-Desde el punto de vista metodológico, la propuesta de construir un modelo predictivo basado en datos de operación reales y evaluarlo mediante métricas de error rigurosas —como el Error Cuadrático Medio (MSE), el Error Absoluto Medio (MAE) y la comparación de tasas de predicción en distintos horizontes 
-temporales— aporta un procedimiento replicable para la comunidad académica y profesional. La selección de tres paradigmas de modelado distintos (series temporales estadísticas, aprendizaje automático clásico y aprendizaje profundo) permite, además, trazar un mapa claro de las fortalezas y limitaciones de cada enfoque, 
+Desde el punto de vista metodológico, la propuesta de construir un modelo predictivo a partir de datos de operación reales, complementados con datos sintéticos que representan los eventos de congestión, y de evaluarlo mediante métricas de regresión (RMSE, MAE y MAPE) y de clasificación (precisión, recall, F1-score y AUC-ROC), 
+aporta un procedimiento replicable para la comunidad académica y profesional. La selección de tres paradigmas de modelado distintos (series temporales estadísticas, aprendizaje automático clásico y aprendizaje profundo) permite, además, trazar un mapa claro de las fortalezas y limitaciones de cada enfoque, 
 ofreciendo criterios objetivos para futuras implementaciones. En un campo donde la mayoría de los estudios se concentran en la predicción general del volumen de tráfico, esta tesis se distingue por centrarse en la detección temprana de un evento específico y operacionalmente crítico: la congestión.
 
 Finalmente, la investigación se justifica por su alineación con las tendencias actuales de la industria hacia las redes autónomas y la inteligencia artificial aplicada a las operaciones de TI (AIOps). Diversas empresas del sector tecnológico y organismos de estandarización impulsan actualmente la incorporación 
@@ -3276,6 +3289,8 @@ Más allá de la demostración de los paradigmas predictivos, esta investigació
 \label{sec:limitaciones}
 
 La rigurosidad de toda investigación en ingeniería exige el reconocimiento explícito de sus fronteras metodológicas y empíricas. Las limitaciones documentadas en esta sección no invalidan los hallazgos expuestos en los capítulos precedentes, sino que delimitan con precisión su contexto de aplicabilidad, garantizando la honestidad intelectual del estudio y estableciendo el punto de partida exacto para la continuidad del desarrollo tecnológico.
+
+Los objetivos específicos se cumplieron con las siguientes salvedades. En el primero, no se midió la disponibilidad del enlace. En el cuarto, el prototipo desarrollado realiza predicciones fuera de línea sobre datos históricos, pero no genera ni envía alertas, y su capacidad para detectar congestión es limitada, con un recall máximo de $0{,}30$ sobre datos sintéticos. En el quinto, la validación no incluyó la comparación con referencias triviales. Respecto al objetivo general, no se midió una mejora en la gestión de recursos ni en la calidad del servicio, y no se demostró el funcionamiento del sistema en entornos distintos al estudiado.
 
 La Tabla \ref{tab:limitaciones_resumen} sintetiza el escrutinio de estas restricciones, categorizándolas según su origen estructural: (a) limitaciones de alcance declaradas por diseño; (b) restricciones logísticas y computacionales derivadas del entorno de ejecución; y (c) limitantes topológicas y algorítmicas descubiertas empíricamente durante la fase de evaluación. Para cada restricción se identifica su efecto directo sobre las conclusiones y se vincula con la línea de trabajo futuro destinada a solventarla.
 
