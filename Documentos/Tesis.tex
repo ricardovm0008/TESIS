@@ -1616,28 +1616,25 @@ Como la recolección del \textit{dataset} primario (Sección \ref{sec:fuente_dat
 
 El diseño original contemplaba SNMP (Sección \ref{sec:fuente_datos}), pero la ausencia de IP pública y de presencia física recurrente llevó a usar la herramienta nativa \texttt{/interface monitor-traffic} de RouterOS, ejecutada localmente con el Programador de Tareas (\textit{Scheduler}) y complementada con sondeos ICMP activos para latencia y pérdida de paquetes. Esta sustitución mantiene la recolección pasiva y no altera el diseño del Capítulo 4. Se registraron utilización, RTT y tasa de pérdida cada minuto, con respaldo local ante cortes de conectividad (Sección \ref{sec:herramientas_entorno}).
 
-\subsection*{Consolidación y auditoría de continuidad}
-
-El \textit{dataset} primario quedó con \textbf{21 días} de monitoreo y 25\,422 observaciones a 1 minuto. La auditoría de continuidad, necesaria porque la extracción dependía del túnel VPN, detectó 22 interrupciones (Tabla \ref{tab:huecos_recoleccion}).
+El \textit{dataset} primario quedó con \textbf{21 días} de monitoreo y 25\,422 observaciones a 1 minuto. La auditoría de continuidad, necesaria porque la extracción dependía del túnel VPN, identificó las interrupciones que resume la Tabla \ref{tab:huecos_recoleccion}.
 
 \begin{table}[H]
     \centering
     \begin{tabular}{|l|r|l|}
         \hline
-        \textbf{Tipo de interrupción} & \textbf{Ocurrencias} & \textbf{Duración típica} \\
+        \textbf{Tipo de interrupción} & \textbf{Ocurrencias} & \textbf{Duración aproximada} \\
         \hline
-        Corte prolongado (pérdida de un día completo) & 1 & $\approx$ 37 horas \\
-        Interrupciones menores & 21 & 6 minutos \\
+        Cortes prolongados & 4 & 10 a 37 horas \\
+        Interrupciones breves & Recurrentes & 6 minutos \\
         \hline
         \textbf{Cobertura efectiva del periodo} & \multicolumn{2}{c|}{\textbf{82.9\,\%}} \\
         \hline
     \end{tabular}
-    \caption{Resumen de interrupciones de conectividad durante la recolección del \textit{dataset} primario.}
+    \caption{Resumen de interrupciones durante la recolección del \textit{dataset} primario.}
     \label{tab:huecos_recoleccion}
 \end{table}
 
-El corte prolongado (7 al 9 de septiembre de 2026, con pérdida completa del día 8) se debió a una interrupción de la VPN y del suministro eléctrico en la sede. Se trata como frontera de sesión, de modo que la serie se divide en dos segmentos continuos independientes. Las 21 interrupciones menores, de 6 minutos, son consistentes con reinicios periódicos del enlace; como superan el umbral de 3 muestras fijado en la Sección \ref{sec:preprocesamiento}, este se amplió a 6 para poder interpolarlas linealmente. La cobertura del 82.9\,\% es coherente con las limitaciones del monitoreo remoto (Sección \ref{sec:alcances}).
-
+Los cortes prolongados ocurrieron el 2--3, 7--9, 10--12 y 16--17 de septiembre de 2026; el del 7 al 9 se debió a una interrupción de la VPN y del suministro eléctrico en la sede. Las interrupciones breves son consistentes con reinicios periódicos del enlace. Como superan el umbral de interpolación de 3 muestras (Sección \ref{sec:preprocesamiento}), no se interpolaron: toda interrupción mayor de 5 minutos se trató como frontera de sesión, de modo que los rezagos y la media móvil no la cruzan. La cobertura del 82.9\,\% es coherente con las limitaciones del monitoreo remoto (Sección \ref{sec:alcances}).
 \subsection*{Exploración estadística del \textit{dataset} primario}
 
 La Tabla \ref{tab:estadisticas_real} muestra una fuerte asimetría positiva: la utilización alcanza un máximo de 1.44\,\%, pero su mediana es 0.00021\,\% y su media 0.00221\,\%. El RTT (media de 9.44 ms, desviación de 3.53 ms) indica además que no hay acumulación en los \textit{buffers}. La red opera, por tanto, muy por debajo de su capacidad.
@@ -1691,6 +1688,8 @@ Sobre ese fondo se inyectaron 126 eventos de congestión con perfil trapezoidal 
     \caption{Distribución de duración e intensidad de los 126 eventos de congestión sintéticos.}
     \label{fig:distribucion_eventos}
 \end{figure}
+
+La fase de ascenso de cada evento ocupa el 20\,\% de su duración, es decir, entre 1 y 5 minutos, un intervalo igual o menor que el horizonte de predicción $h=5$. En consecuencia, los primeros instantes de congestión no tienen señal previa en los datos de entrada. En el conjunto de prueba, 52 de los 275 casos positivos (19\,\%) corresponden a eventos que aún no habían comenzado al momento de la predicción, lo que limita el recall alcanzable.
 
 El RTT y la pérdida de paquetes de estos eventos no se generaron con ruido aleatorio, sino que se derivaron de la utilización con el modelo de la Teoría de Colas (Sección \ref{sec:congestion}): el retraso en cola crece de forma asintótica (proporcional a $\frac{1}{1-\rho}$) y el descarte de paquetes se activa solo cuando $U \approx 0.85$. La Figura \ref{fig:ejemplo_evento} muestra un ejemplo: al cruzar $U=0.80$ en el minuto 10, el RTT y la pérdida se disparan.
 
@@ -1903,8 +1902,7 @@ El \textit{dataset} primario presenta dos fuentes de discontinuidad temporal: la
     \label{tab:sesiones_train}
 \end{table}
 
-Esta segmentación resulta indispensable para calcular las variables de rezago, evitando que el algoritmo tome datos de una sesión distinta a través de un "salto en el tiempo". Sobre cada una de estas 10 sesiones se aplicó independientemente la interpolación lineal de huecos cortos (con el límite flexibilizado de 6 muestras, justificado en la Sección 
-\ref{sec:obtencion_exploracion}). Tras la limpieza y eliminación de observaciones incompletas en los bordes, el conjunto de entrenamiento quedó compuesto por 46\,872 observaciones.
+Esta segmentación resulta indispensable para calcular las variables de rezago, evitando que el algoritmo tome datos de una sesión distinta a través de un "salto en el tiempo". Sobre cada una de estas 10 sesiones se aplicó independientemente la interpolación lineal de huecos cortos (con un límite de 3 muestras, Sección \ref{sec:preprocesamiento}). Tras la limpieza y eliminación de observaciones incompletas en los bordes, el conjunto de entrenamiento quedó compuesto por 46\,872 observaciones.
 
 \subsubsection*{Normalización sin fuga de datos entre las cinco particiones}
 A diferencia del piloto, el diseño de evaluación dual establecido requiere que la normalización Min-Max se aplique de forma estructurada sobre \textbf{cinco} particiones (entrenamiento unificado, y pares de validación/prueba separados para regresión y clasificación). Para prevenir estrictamente la fuga de información temporal (\textit{data leakage}), los parámetros de escalamiento escalar (mínimo y máximo) se calcularon de manera exclusiva sobre la matriz de entrenamiento y se proyectaron, sin recálculo alguno, sobre las cuatro particiones de evaluación restantes.
@@ -2923,7 +2921,7 @@ La Tabla \ref{tab:sintesis_completa_lstm} reúne las métricas de todos los cont
 
 \subsection*{Discusión de los resultados de LSTM}
 
-\textbf{Regresión.} Sobre el \textit{dataset} primario, la red obtiene el menor error de los tres modelos, con una diferencia de dos órdenes de magnitud en el MAE y de más de uno en el RMSE. Esa ventaja debe leerse con cautela. El tráfico real es casi nulo (media de $2.2 \times 10^{-5}$ y desviación estándar de $3.5 \times 10^{-4}$ en fracción, Tabla \ref{tab:estadisticas_real}), de modo que cualquier predicción pegada a cero tiene un error pequeño. ARIMA y \textit{Random Forest} quedan muy por detrás sobre todo porque presentan sesgo de sobreestimación y picos espurios, respectivamente, no porque la red capte una dinámica que los otros ignoran. Para sustentar una ventaja predictiva real habría que compararla con una línea base ingenua (por ejemplo, repetir el último valor o predecir la media), que no se evaluó en este trabajo. De hecho, el RMSE de prueba (0.001036) es aproximadamente tres veces la desviación estándar de toda la serie real, lo que muestra el peso de los pocos picos espurios, aunque la red los limita mucho más que los otros modelos. Una explicación plausible es que el estado interno de la red atenúa las fluctuaciones aisladas, pero con estos datos no puede demostrarse.
+\textbf{Regresión.} Sobre el \textit{dataset} primario, la red obtiene el menor error de los tres modelos, con una diferencia de dos órdenes de magnitud en el MAE y de más de uno en el RMSE. Esa ventaja debe leerse con cautela. El tráfico real es casi nulo (media de $2.2 \times 10^{-5}$ y desviación estándar de $3.5 \times 10^{-4}$ en fracción, Tabla \ref{tab:estadisticas_real}), de modo que cualquier predicción pegada a cero tiene un error pequeño. ARIMA y \textit{Random Forest} quedan muy por detrás sobre todo porque presentan sesgo de sobreestimación y picos espurios, respectivamente, no porque la red capte una dinámica que los otros ignoran. Sin embargo, la media y la persistencia obtienen un error menor que el de la red (Sección \ref{sec:comparativa_modelos}), por lo que no se demostró una ventaja predictiva real.
 
 \textbf{Piloto.} En el piloto la red es comparable a ARIMA en regresión (RMSE reescalado de 0.027 frente a 0.0282, y MAPE de 11.00\,\% frente a 10.80\,\%) y mejor que \textit{Random Forest}. Su mayor fortaleza está en la clasificación con umbral bajo: \textit{recall} de 79.4\,\% y $TAE$ de 3.9 minutos, el mejor de los tres modelos. Estas cifras, sin embargo, se obtienen con $U_{test}=0.25$ sobre otra serie, y no anticipan el comportamiento con el umbral oficial.
 
@@ -3030,7 +3028,7 @@ En regresión, ARIMA y LSTM son equivalentes (RMSE de 0.0282 y de aproximadament
 
 Sobre las particiones reales de prueba, los RMSE son 0.0459 (ARIMA), 0.0496 (\textit{Random Forest}) y 0.0010 (LSTM), y los MAE, 0.0151, 0.0103 y 0.000125 respectivamente. LSTM presenta un RMSE unas 44 veces menor que el de ARIMA y unas 48 veces menor que el de \textit{Random Forest}, y un MAE unas 120 y 82 veces menor. Entre ARIMA y \textit{Random Forest}, el orden depende de la métrica: ARIMA tiene menor RMSE, mientras que \textit{Random Forest} tiene menor MAE. El RMSE penaliza más los errores grandes, y los de cada modelo tienen un origen distinto: los picos de hasta 0.7 de \textit{Random Forest} y las oscilaciones por bloques de ARIMA (Secciones \ref{sec:resultados_rf} y \ref{sec:resultados_arima}).
 
-La magnitud de esta ventaja debe leerse con cautela. El tráfico real es casi nulo, con una desviación estándar de aproximadamente $3.5 \times 10^{-4}$ en fracción (Tabla \ref{tab:estadisticas_real}), y una predicción constante igual a la media tendría un RMSE del orden de esa desviación. Con esa referencia, el RMSE de LSTM es unas tres veces mayor y los de ARIMA y \textit{Random Forest}, más de cien veces mayores. Es una referencia aproximada, porque proviene de la serie completa y no de la partición de prueba. El control que falta para valorar la ventaja en términos absolutos es calcular líneas base ingenuas (media y persistencia) sobre esa partición. Por ahora, el resultado respalda que LSTM es el modelo que mejor evita los errores grandes sobre tráfico ocioso, no que capte una dinámica que los otros ignoran.
+La magnitud de esta ventaja debe leerse con cautela. El tráfico real es casi nulo, y las referencias triviales presentadas al final de esta sección obtienen un error menor que el de los tres modelos. Por ello, el resultado solo respalda que, entre los modelos evaluados, LSTM es el que mejor evita los errores grandes sobre tráfico ocioso.
 
 \subsection*{\textit{Dataset} primario: clasificación}
 
@@ -3101,6 +3099,14 @@ De la comparación se desprenden cuatro puntos. Primero, ningún modelo domina t
 
 Esta comparación atiende la brecha metodológica de la Sección \ref{sec:estado_brecha}, que señalaba la ausencia de estudios que contrasten los tres paradigmas sobre los mismos datos. Con matices: las condiciones son comparables, pero no idénticas (Tabla \ref{tab:condiciones_comparacion}), la clasificación se evaluó sobre eventos sintéticos y cada modelo se entrenó una sola vez. Estos hallazgos se interpretan, a la luz del problema de investigación, en la Sección 6.5.
 
+\subsection*{Comparación con referencias triviales}
+
+Para determinar si los modelos aportan valor, se compararon con dos referencias que no requieren entrenamiento: la media de los datos reales de entrenamiento y la persistencia, que supone $\hat{U}(t+h)=U(t)$. En la prueba de regresión, la media obtiene un RMSE de $0.00075$ y la persistencia de $0.00077$, ambos menores que los de LSTM ($0.00104$), ARIMA ($0.0459$) y Random Forest ($0.0496$).
+
+En clasificación, la persistencia (predecir congestión si $U(t)\geq 0.80$) alcanza un F1-score de $0.62$, superior al de Random Forest ($0.45$) y LSTM ($0.10$). Random Forest logra, sin embargo, una precisión mayor ($0.93$ frente a $0.62$). En consecuencia, con los datos y la configuración de este estudio, no se demostró que los modelos evaluados superen a las referencias triviales en error de predicción ni en F1-score.
+
+La cifra de ARIMA se calculó sobre uno de cada cinco instantes, por lo que su comparación es solo aproximada.
+
 \section{Discusión}
 \label{sec:discusion}
 
@@ -3111,7 +3117,7 @@ Esta sección interpreta los resultados de las Secciones \ref{sec:resultados_ari
 El Capítulo 1 formuló el problema como una pregunta: \textit{¿Es posible, a partir del análisis de datos históricos de operación de una red, construir un modelo capaz de predecir con suficiente antelación que un enlace alcanzará un estado de congestión, de tal forma que dicha predicción resulte útil para la toma de decisiones antes de que la degradación del servicio se materialice?} La evidencia permite una respuesta matizada, en tres partes:
 
 \begin{itemize}
-    \item \textbf{Predicción continua.} LSTM obtuvo un RMSE de 0.0010 sobre tráfico real no visto en el entrenamiento (Sección \ref{sec:resultados_lstm}). Sin embargo, como el tráfico real es casi nulo, esa cifra no demuestra por sí sola una capacidad predictiva superior a la de una predicción trivial (Sección \ref{sec:comparativa_modelos}).
+    \item \textbf{Predicción continua.} LSTM obtuvo un RMSE de 0.0010 sobre tráfico real no visto en el entrenamiento (Sección \ref{sec:resultados_lstm}). Sin embargo, la media y la persistencia obtienen un error menor, por lo que no se demostró una capacidad predictiva superior a la de una referencia trivial (Sección \ref{sec:comparativa_modelos}).
     \item \textbf{Detección del umbral.} Con $U_{th}=0.80$, el mejor \textit{recall} fue 29.82\,\% (\textit{Random Forest}, Tabla \ref{tab:comparativa_clasificacion}): siete de cada diez instantes de congestión quedaron sin alerta, y esto sobre eventos sintéticos.
     \item \textbf{Antelación.} El Tiempo de Anticipación Efectivo ($TAE$) solo se calculó en la fase piloto, con el umbral de prueba $U_{test}=0.25$: 1.2, 2.8 y 3.9 minutos para ARIMA, \textit{Random Forest} y LSTM (Tabla \ref{tab:sintesis_modelos_piloto}). No se midió con el umbral oficial ni en el \textit{dataset} primario, por lo que la parte de la pregunta sobre la antelación queda respaldada solo en el piloto.
 \end{itemize}
@@ -3184,7 +3190,7 @@ Con los resultados actuales, este protocolo es una propuesta y no una consecuenc
 
 \subsection*{Líneas de mejora y diseño híbrido}
 
-La Tabla \ref{tab:hipotesis_disociacion} apunta a mejoras concretas que este trabajo no exploró: calibrar el umbral sobre la validación, usar una pérdida ponderada por clase, guiar la detención temprana con una métrica de clasificación, incorporar líneas base ingenuas y curvas de precisión-\textit{recall}, repetir los entrenamientos con distintas semillas y obtener eventos reales con una recolección más larga.
+La Tabla \ref{tab:hipotesis_disociacion} apunta a mejoras concretas que este trabajo no exploró: calibrar el umbral sobre la validación, usar una pérdida ponderada por clase, guiar la detención temprana con una métrica de clasificación, incorporar curvas de recall, repetir los entrenamientos con distintas semillas y obtener eventos reales con una recolección más larga.
 
 Una idea adicional es un esquema híbrido (Figura \ref{fig:esquema_hibrido}) en el que \textit{Random Forest}, el modelo de mayor \textit{recall}, dispare la alerta y LSTM aporte una estimación de la magnitud esperada. La primera parte cuenta con respaldo en los resultados, pero la segunda no: los picos que LSTM predice sobre los eventos son de menor magnitud que los reales, y su bajo error continuo corresponde a tráfico ocioso y no a la magnitud de los eventos. Por ello, la propuesta es una hipótesis para el trabajo futuro (Capítulo 7), que debería comprobar primero si algún modelo estima bien la magnitud de los eventos.
 
@@ -3241,10 +3247,9 @@ Las tres brechas se abordaron, la metodológica con los matices indicados y la d
     \item \textbf{Periodo y cobertura de la recolección.} Se dispuso de 21 días efectivos, con una cobertura del 82.9\,\% (Tabla \ref{tab:huecos_recoleccion}). Un periodo más largo habría permitido observar ciclos estacionales completos y, posiblemente, episodios de congestión reales.
     \item \textbf{Dependencia de datos sintéticos para la clasificación.} Toda la evidencia de clasificación proviene de eventos inyectados, con perfil trapezoidal y una prevalencia fijada por el diseño. Los eventos reales pueden ser menos regulares, y las métricas que dependen de la prevalencia (precisión y \textit{F1-score}) no son directamente trasladables.
     \item \textbf{Fuente única de telemetría.} El \textit{dataset} primario proviene de un solo \textit{router} en un entorno PYME, con tráfico de baja utilización característico de ese despliegue.
-    \item \textbf{Diseño de la evaluación.} Cada modelo se entrenó una sola vez, sin repeticiones ni intervalos de confianza, y la evaluación usó una partición cronológica 60/20/20 sin validación cruzada. No se calcularon líneas base ingenuas ni se calibró el umbral de decisión. Las condiciones de ARIMA, \textit{Random Forest} y LSTM no son idénticas en escala, entrada y tamaño de la partición de clasificación (Tabla \ref{tab:condiciones_comparacion}).
+    \item \textbf{Diseño de la evaluación.} Cada modelo se entrenó una sola vez, sin repeticiones ni intervalos de confianza, y la evaluación usó una partición cronológica 60/20/20 sin validación cruzada. No se calcularon líneas base ingenuas ni se calibró el umbral de decisión. Las condiciones de ARIMA, \textit{Random Forest} y LSTM no son idénticas en escala, entrada y tamaño de la partición de clasificación (Tabla \ref{tab:condiciones_comparacion}), Los modelos no superaron a las referencias triviales y no se calibró el umbral de decisión.
     \item \textbf{Generalización.} Solo ARIMA pudo evaluarse frente a MAWI, con seis observaciones; \textit{Random Forest} y LSTM no pudieron, por la incompatibilidad entre sus ventanas de entrada y la duración de las trazas. Los hallazgos son válidos para la infraestructura estudiada y no deben extrapolarse sin reentrenar.
     \item \textbf{Alcance de los modelos.} Se evaluaron ARIMA, \textit{Random Forest} y LSTM. Otros modelos considerados en la revisión, como GRU o SVR, no se evaluaron.
-    % VERIFICAR: el Estado del Arte y la metodología mencionan GRU y SVR como modelos a evaluar.
 \end{enumerate}
 
 \chapter{Conclusiones}
